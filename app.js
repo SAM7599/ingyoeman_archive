@@ -109,43 +109,6 @@
     s.all++; if (ok) { s.ok++; s.streak = (s.streak || 0) + 1; } else s.streak = 0;
     qst = s; store.set("qzs1", s); try { achCheck(); } catch (x) {}
   }
-  // ── 즐겨찾기 옆 탭: 화면 왼쪽/오른쪽 가장자리에 붙어요 (위치는 설정에서 바꿔요) ──
-  const SIDES = ["right", "left", "off"], SIDE_T = { right: "오른쪽", left: "왼쪽", off: "끄기" };
-  const sidePos = () => { const v = store.get("sidefav", "right"); return SIDES.includes(v) ? v : "right"; };
-  function syncSide() {
-    const el = $("sideFav"), set = $("sideSet"); if (!el || !set) return;
-    const pos = sidePos(), on = true;
-    set.hidden = !on; $("sideSetV").textContent = SIDE_T[pos];
-    el.hidden = !on || pos === "off";
-    el.classList.toggle("l", pos === "left"); el.classList.toggle("r", pos !== "left");
-    $("sideDr").classList.toggle("l", pos === "left"); $("sideDr").classList.toggle("r", pos !== "left");
-    if (!on || pos === "off") { if (sdOpen) setDr(false); } else if (sdOpen) drawDr();
-  }
-  // 옆 탭을 누르면 페이지를 옮기지 않고 그 자리에서 즐겨찾기 패널이 옆에서 열려요
-  let sdOpen = false;
-  function drawDr() {
-    const list = [...favs].reverse().map(byKey).filter(Boolean);
-    $("sdN").textContent = list.length ? list.length + "개" : "";
-    $("sdL").innerHTML = list.length ? list.map(v => `<div class="sd-i" data-k="${esc(key(v))}"><button class="sd-go" type="button"><span class="sd-th" style="--g:${grad(v.category)}">${v.thumb ? `<img src="${esc(v.thumb)}" alt="" loading="lazy">` : ""}</span><span class="sd-t"><b>${esc(v.title)}</b><small>${esc(v.category || "기타")}</small></span></button><button class="sd-x" type="button" aria-label="즐겨찾기에서 빼기" title="즐겨찾기에서 빼기">${HEART}</button></div>`).join("") : `<p class="sd-e"><b>아직 비어 있어요</b>영상의 하트(♡)를 누르면 여기에 모여요.</p>`;
-  }
-  function setDr(on) {
-    sdOpen = !!on;
-    const dr = $("sideDr"); if (!dr) return;
-    if (sdOpen) drawDr();
-    dr.classList.toggle("open", sdOpen); dr.setAttribute("aria-hidden", String(!sdOpen)); document.body.classList.toggle("sd-open", sdOpen);
-    $("sideFav").setAttribute("aria-expanded", String(sdOpen)); $("sideFav").classList.toggle("on", sdOpen);
-  }
-  $("sideFav").addEventListener("click", e => { e.stopPropagation(); setDr(!sdOpen); });
-  $("sdX").addEventListener("click", () => setDr(false));
-  $("sdAll").addEventListener("click", () => setDr(false));
-  $("sdL").addEventListener("click", e => {
-    const it = e.target.closest(".sd-i"); if (!it) return;
-    const k = it.dataset.k, v = byKey(k); if (!v) return;
-    if (e.target.closest(".sd-x")) return toggleFav(k);
-    openModal(v);
-  });
-  document.addEventListener("click", e => { if (sdOpen && !e.target.closest("#sideDr, #sideFav, .modal")) setDr(false); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && sdOpen && $("modal").hidden) setDr(false); });
   const HEART = `<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>`;
   const OUT = `<svg class="out" viewBox="0 0 24 24"><path d="M9 6h9v9M18 6L7 17"/></svg>`;
   const CARD = `<svg class="ci" viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="11" height="17" rx="2.2"/><path d="M12 9.2l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z"/></svg>`;
@@ -453,7 +416,6 @@
     const home = isHome(), list = home ? [] : filtered(), q = $("q").value.trim();
     const tiles = tab === "series" && !ser && !q, rank = tab === "rank";
     document.querySelectorAll(".nFav").forEach(el => { el.textContent = favs.size || ""; });
-    syncSide();
     $("home").hidden = !home; $("browse").hidden = home;
     renderChips(); renderToday();
     $("chips").hidden = tiles || tab === "nothumb";
@@ -689,7 +651,6 @@
     { id: "theme", g: "꾸미기·설정", e: "🌗", t: "분위기 전환", d: "밝은 화면과 어두운 화면 바꿔 보기", p: fl("theme") },
     { id: "motion", g: "꾸미기·설정", e: "🍃", t: "차분한 모드", d: "움직임 줄이기 켜 보기", p: fl("motion") },
     { id: "sound", g: "꾸미기·설정", e: "🔊", t: "소리 조절", d: "효과음을 켜거나 꺼 보기", p: fl("sound") },
-    { id: "side", g: "꾸미기·설정", e: "↔️", t: "옆 탭 배치", d: "즐겨찾기 옆 탭 위치 바꿔 보기", p: fl("side") },
     { id: "popup", g: "꾸미기·설정", e: "🪟", t: "열기 방식 선택", d: "카페 글 여는 방식 바꿔 보기", p: fl("popup") },
     /* 퀴즈·오락실 */
     { id: "quiz1", g: "퀴즈·오락실", e: "🧠", t: "퀴즈 첫 도전", d: "오늘의 퀴즈 풀어 보기", p: () => [qst && qst.all || 0, 1] },
@@ -1035,12 +996,11 @@
   $("totop").addEventListener("click", () => window.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }));
   document.addEventListener("click", e => { if (!$("menu").hidden && !e.target.closest(".menu")) closeMenu(); if (!$("setMenu").hidden && !e.target.closest(".menu")) closeSet(); });
   document.addEventListener("ovback", () => {   // 휴대폰 뒤로가기: 열려 있는 창 중 맨 위 하나만 닫기
-    if (!$("noticePop").hidden && window.closeNotice) window.closeNotice(); else if (!$("serEdit").hidden) closeSerEdit(); else if (!$("dcChat").hidden) closeDc();
+    if (!$("serEdit").hidden) closeSerEdit(); else if (!$("dcChat").hidden) closeDc();
     else if (!$("setMenu").hidden) closeSet(); else if (!$("menu").hidden) closeMenu(); else if (!$("modal").hidden) closeModal(); else if (!$("xfer").hidden) closeXfer(); else if (!$("imp").hidden) closeImp();
   });
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape" && !$("noticePop").hidden && window.closeNotice) { window.closeNotice(); return; }
-    if (e.key === "Escape" && !$("serEdit").hidden) { closeSerEdit(); return; }
+        if (e.key === "Escape" && !$("serEdit").hidden) { closeSerEdit(); return; }
     if (e.key === "Escape" && document.getElementById("intro")) { introEnd(true); return; }
     if (e.key === "Escape" && !$("dcChat").hidden) { closeDc(); return; }
     if (e.key === "Escape" && !$("tnPop").hidden) { tnClose(); return; }
@@ -1205,9 +1165,8 @@
     $("motion").setAttribute("aria-checked", root.getAttribute("data-motion") === "off");
     $("popup").setAttribute("aria-checked", popupOn()); $("popup").hidden = isPhone;
   }
-  $("sideSet").addEventListener("click", () => { achFlag("side"); const n = SIDES[(SIDES.indexOf(sidePos()) + 1) % SIDES.length]; store.set("sidefav", n); syncSide(); toast("즐겨찾기 옆 탭: " + SIDE_T[n]); });
   $("popup").addEventListener("click", () => { achFlag("popup"); store.set("popup", popupOn() ? "off" : "on"); syncSet(); toast(popupOn() ? "카페 글을 팝업 창으로 열어요" : "카페 글을 새 탭으로 열어요"); });
-  syncSet(); syncSide();
+  syncSet();
   $("theme").addEventListener("click", () => {
     const t = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
     root.setAttribute("data-theme", t); try { localStorage.setItem("theme", t); } catch (e) {} syncSet(); achFlag("theme");
@@ -1242,7 +1201,6 @@
     m.style.left = Math.max(8, r.right - m.offsetWidth) + window.scrollX + "px";
   });
   $("setMenu").addEventListener("click", e => { if (e.target.closest("a")) closeSet(); });
-  $("noticeBtn").addEventListener("click", () => { closeSet(); if (window.showNotice) window.showNotice(); });
 
 
   /* ── 접속할 때 뜨는 썸네일 제보 안내 창 ── */
@@ -1320,48 +1278,6 @@
   }
   function showNotes() { drawNotes(); if (notes && notes.length) { store.set("notes_seen", notes[0].date); markNotes(); } }
   fetch("patchnotes.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(n => { notes = Array.isArray(n) ? n : []; if (tab === "notes") showNotes(); else markNotes(); }).catch(() => { notes = []; if (tab === "notes") drawNotes(); });
-
-  /* ── 공지 (notice.json): 팝업창으로 보여 드려요. "오늘 하루 보지 않기"를 누르면 그날은 안 나와요 ── */
-  fetch("notice.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(n => {
-    const text = ((n && n.text) || "").trim(), title = ((n && n.title) || "공지").trim();
-    if (!n || !n.enabled || !text) return;
-    const id = String(hash(title + text + (n.link || ""))), day = id + "|" + tnDay();
-    const pop = $("noticePop"), de = document.documentElement;
-    const close = () => { pop.hidden = true; };
-    $("npX").addEventListener("click", close);
-    $("npGo").addEventListener("click", close);
-    $("npHide").addEventListener("click", () => { store.set("notice_hide", day); close(); toast("오늘은 다시 안 보여드릴게요"); });
-    window.closeNotice = close;
-    { const sh = pop.querySelector(".sheet"); let d = null;   // 공지창은 끌어서 옮길 수 있고, 뒤의 사이트도 그대로 쓸 수 있어요
-      const clamp = (l, t) => [Math.max(4, Math.min(innerWidth - sh.offsetWidth - 4, l)), Math.max(4, Math.min(innerHeight - 60, t))];
-      sh.addEventListener("pointerdown", e => { if (e.target.closest("button, a") || (e.pointerType === "mouse" && e.button !== 0)) return; const r = sh.getBoundingClientRect(); d = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, id: e.pointerId }; try { sh.setPointerCapture(e.pointerId); } catch (x) {} sh.classList.add("drag"); });
-      sh.addEventListener("pointermove", e => { if (!d || e.pointerId !== d.id) return; const [l, t] = clamp(d.l + e.clientX - d.x, d.t + e.clientY - d.y); sh.style.left = l + "px"; sh.style.top = t + "px"; });
-      const end = () => { d = null; sh.classList.remove("drag"); };
-      sh.addEventListener("pointerup", end); sh.addEventListener("pointercancel", end);
-      window.addEventListener("resize", () => { if (pop.hidden) return; const [l, t] = clamp(sh.offsetLeft, sh.offsetTop); sh.style.left = l + "px"; sh.style.top = t + "px"; }); }
-    const show = () => {
-      $("npT").textContent = title;
-      const box = $("npD"); box.textContent = "";
-      text.split("\n").map(x => x.trim()).filter(Boolean).forEach(x => { const el = document.createElement(x.startsWith("•") ? "div" : "p"); el.className = x.startsWith("•") ? "np-li" : "np-p"; el.textContent = x.startsWith("•") ? x.slice(1).trim() : x; box.appendChild(el); });
-      const go = $("npGo"); if (FB && /^https?:\/\//i.test(FB)) { go.href = FB; go.hidden = false; }
-      const open = () => { const sh = pop.querySelector(".sheet"); pop.hidden = false; if (!sh.style.left) { const w = sh.offsetWidth, m = innerWidth <= 860; sh.style.left = Math.max(4, m ? (innerWidth - w) / 2 : innerWidth - w - 20) + "px"; sh.style.top = (m ? 56 : 84) + "px"; } };
-      if (/^[\w./-]+\.(webp|png|jpe?g)$/i.test(n.image || "")) {   // 공지 이미지가 있으면 글 대신 이미지로 보여줘요 (이미지를 못 불러오면 글로 보여줘요)
-        const im = new Image(), el = $("npImg");
-        im.onload = () => { el.src = im.src; el.alt = title + ". " + text.replace(/\n+/g, " "); el.hidden = false; pop.querySelector(".sheet").classList.add("has-img"); open(); };
-        im.onerror = open; im.src = n.image + "?v=" + id;
-      } else open();
-    };
-    window.showNotice = show; $("noticeBtn").hidden = false;   // 설정 메뉴의 "공지 다시 보기"
-    if (store.get("notice_hide", "") === day) return;   // "오늘 하루 보지 않기"를 누른 날에만 안 나와요
-    let tries = 0;
-    const t = setInterval(() => {   // 소개 화면·동의 창·사용법 안내가 모두 끝난 뒤에 보여줘요
-      if (++tries > 400) return clearInterval(t);
-      if (de.classList.contains("consent-on") || de.classList.contains("intro-on") || /^#(v|import)=/.test(location.hash) || document.getElementById("tourBox")) return;
-      let toured = true; try { toured = !!localStorage.getItem("tour1") || !!location.hash; } catch (e) {}
-      if (!toured || document.querySelector(".modal:not([hidden]):not(#noticePop), .gacha:not([hidden])")) return;
-      clearInterval(t); show();
-    }, 600);
-  }).catch(() => {});
 
   /* ── 글자 끌기·오른쪽 클릭 막기 (검색창은 그대로 사용 가능) ── */
   const inField = e => e.target && e.target.closest && e.target.closest("input, textarea");
