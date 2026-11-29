@@ -2131,3 +2131,7 @@ html[data-motion] #today .cm.fresh { animation:cmIn .45s cubic-bezier(.2,.8,.3,1
 .recall-hint b { color:var(--ink); }
 .recall-hint > span:first-child { font-size:20px; }
 .rows .recall-hint { margin-bottom:10px; }
+
+.recall-hint .rh-t { flex:1; min-width:0; }
+.recall-hint .rh-btn { flex:none; white-space:nowrap; text-decoration:none; }
+@media (max-width:560px) { .recall-hint { flex-wrap:wrap; } .recall-hint .rh-btn { width:100%; text-align:center; } }

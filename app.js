@@ -329,7 +329,7 @@
     $("vGrid").classList.toggle("on", view === "grid"); $("vList").classList.toggle("on", view === "rows");
     if (rank && !rankWas) { $("grid").classList.add("rank-in"); setTimeout(() => $("grid").classList.remove("rank-in", "anim"), 1800); }   // 랭킹 화면에 처음 들어올 때만 차례로 등장
     rankWas = rank;
-    const rq = $("q").value.trim(), rh = !tiles && rq ? `<a class="recall-hint" href="recall.html#q=${encodeURIComponent(rq)}"><span aria-hidden="true">🔎</span><span><b>찾는 영상이 아닌가요?</b> 제목이 기억나지 않으면 「기억 더듬기」로 ‘${esc(rq)}’을(를) 찾아보세요</span></a>` : "";
+    const rq = $("q").value.trim(), rh = !tiles && rq ? `<div class="recall-hint"><span aria-hidden="true">🔎</span><span class="rh-t"><b>찾는 영상이 아닌가요?</b> 제목이 기억나지 않으면 ‘${esc(rq)}’을(를) 기억 더듬기로 찾아보세요</span><a class="btn rh-btn" href="recall.html#q=${encodeURIComponent(rq)}">기억 더듬기</a></div>` : "";
     $("grid").innerHTML = tiles ? tilesHtml() : rh + (list.slice(0, shown).map((v, i) => cardHtml(v, false, rank ? i + 1 : 0)).join("") || emptyHtml());
     $("sentinel").hidden = tiles || list.length <= shown;
     playIn($("grid"));
