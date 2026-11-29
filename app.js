@@ -66,7 +66,6 @@
     { id: "logo", n: "로고 돌리기", h: "로고와 친해져 보세요" },
     { id: "konami", n: "전설의 코드", h: "옛날 게임기 시절의 그 순서…" },
     { id: "laugh", n: "웃음 감지", h: "검색창에 웃음을 가득 담아 보세요" },
-    { id: "live", n: "방송 종료?", h: "LIVE 표시를 여러 번 눌러 보세요" },
     { id: "dawn", n: "새벽 정주행러", h: "모두가 잠든 시간에 와 보세요" },
     { id: "foot", n: "제작 비하인드", h: "화면 맨 아래 글씨도 눌러 볼 수 있어요" },
     { id: "view", n: "시청자 +1", h: "시청자 수가 궁금하면 눌러 보세요" },
@@ -273,88 +272,16 @@
     chipHint();
     const on = cbox.querySelector(".chip.on"); if (on && cbox.scrollWidth > cbox.clientWidth + 4) { const l = on.offsetLeft - cbox.offsetLeft, r = l + on.offsetWidth; if (l < cbox.scrollLeft + 8 || r > cbox.scrollLeft + cbox.clientWidth - 8) cbox.scrollLeft = Math.max(0, l - (cbox.clientWidth - on.offsetWidth) / 2); }
   }
-  /* 오늘의 다시보기: 가짜 채팅 연출 (재미로 넣은 글이에요. 실제 사람 글이 아니에요) */
-  const CHAT_P = ["달빛", "새벽", "뒷담화", "탈출", "늦덕", "치킨", "고양이", "별빛", "초코", "느긋한", "눈팅", "맵", "야식", "소소한", "집중", "고요한", "정주행", "오늘도", "추억", "잉여", "꿀잼", "졸린", "행복한", "배고픈", "심야", "아침", "구름", "방구석", "뚜벅이", "열혈"];
-  const CHAT_S = ["여우", "러버", "전문가", "팬", "곰", "요정", "탐험가", "러", "장인", "사랑", "대장", "지킴이", "중독자", "수집가", "손님", "친구", "한잔", "토끼", "펭귄", "감자"];
-  const CHAT_T = ["ㅋㅋㅋㅋㅋㅋㅋ", "오늘도 왔어요", "ㅇㅈㅇㅈ", "와 이거 진짜 웃겼는데", "추억 돋네요", "첫 방송부터 봤어요", "여기서 터졌지 ㅋㅋ", "BGM 뭐예요?", "ㄹㅇㅋㅋ", "이 장면 또 보러 옴", "역시 잉여맨", "아 배꼽 ㅋㅋㅋ", "다들 안녕하세요~", "정주행 가즈아", "이때 그립네", "ㅠㅠ 재밌네", "와 대박", "ㅋㅋㅋ 표정 봐", "저만 웃겼나요", "오늘 라인업 좋네", "클립 따러 왔어요", "이 맵 어려웠는데", "ㄱㅇㅇ", "ㅎㅇㅎㅇ", "밥 먹다 뿜었다 ㅋㅋ", "역시 이맛에 보지", "또 보는 사람 손", "소리 키우세요 ㅋㅋ",
-    "ㅋㅋㅋㅋㅋㅋ 미쳤다", "여기 레전드 구간", "와 소름", "ㅁㅊㅋㅋ", "방금 뭐임 ㅋㅋ", "채팅 속도 보소", "다시 봐도 웃김", "1빠", "ㅇㅇ 나도 이때 봤음", "ㄷㄷㄷ",
-    "퇴근하고 바로 달려옴", "야식 먹으면서 보는 중", "이거 보려고 일찍 왔다", "자기 전에 한 편만", "친구한테 추천했어요", "이 목소리 너무 좋네", "편집 누가 했어요 ㅋㅋ", "자막 센스 ㅋㅋㅋ", "저 이 장면 외웠어요", "옛날 생각나네", "2023년에 본 사람?", "벌써 몇 번째 보는 건지", "이 합 진짜 좋네", "역시 케미가 다르네", "ㅋㅋㅋ 텐션 보소", "분위기 미쳤네", "여기서 웃참 실패", "그 대사 또 나왔네 ㅋㅋ", "다음 편도 올려주세요", "하트 누르고 갑니다", "즐겨찾기 해놨어요", "방금 입장했어요", "무슨 장면이에요?", "어디까지 봤더라", "이거 몇 화예요?", "화질 좋네요", "소리 작게 ㅋㅋ 가족 자는 중", "ㅋㅋㅋㅋ 아 진짜", "아 맞다 이거 있었지", "하 이건 못 참지", "와 이걸 다시 보네", "눈물나게 웃김", "진짜 명장면임", "여기 편집점 ㅋㅋ", "ㅎㅇ 다들 뭐해요", "오 사람 많다", "분위기 좋네요", "점점 더 재밌어짐", "이 부분 짤로 만들고 싶네", "오늘 컨디션 최고네", "ㅋㅋㅋ 아니 왜 저래", "인정 ㅋㅋ", "ㅇㅋㅇㅋ", "ㄴㅇㄱ", "헐", "오오오", "굿굿", "ㅎㅎㅎ", "ㅠㅠㅠㅠ 그립다", "와 이때 진짜 재밌었는데", "다시 돌아와줘요 ㅠㅠ"];
-  const CC_E = ["여기 진짜 웃기네", "이 부분 너무 웃김", "목소리 좋네", "말투 귀엽네", "웃음소리 좋음", "표정 봐 ㅋㅋ", "오프닝부터 분위기 좋네", "편집 깔끔하네", "자막 웃기네", "이 장면 다시 봐도 웃김", "여기 레전드임", "분위기 좋네", "저 반응 웃김", "조합 좋네", "방송 분위기 좋네", "저 한마디 웃기네", "타이밍 웃기네", "여기서 제일 웃었음", "이 방송 재밌네", "이 영상 재밌네", "이때 텐션 최고였지", "텐션 미쳤네", "케미 좋네", "합 좋네", "자막 센스 있네", "리액션 좋네", "여기 빵 터짐", "화면 깔끔하네", "BGM 잘 어울리네", "진행 잘하네", "이 구간 제일 재밌음", "전개 빠르네", "시간 순삭이네", "편집점 좋네", "화질 좋네", "소리 시원하네", "손놀림 보소", "반전이네", "마무리 깔끔하네", "시작부터 웃김", "오프닝 귀엽네", "혼잣말 웃기네", "티키타카 좋네", "대화 자연스럽네", "다 같이 웃는 거 좋네", "웃음소리 전염됨", "분위기 따뜻하네", "명장면이네", "여기부터 폭발함", "소름", "눈물 날 만큼 웃김", "배꼽 잡음", "입꼬리 안 내려옴", "광대 올라감", "이 맛에 보지", "대사 따라 하게 됨", "웃참 실패", "표정 관리 안 됨", "채팅 속도 미쳤네", "저걸 또 실수하네", "리듬감 좋네"];   // 장면 감상
-  const CC_S = ["이거 보려고 일찍 왔음", "오늘도 이거 보러 옴", "즐겨찾기 해놨어요", "하트 누르고 갑니다", "구독하길 잘했네", "정주행 시작합니다", "처음부터 다시 봄", "클립 따고 싶네", "짤로 만들고 싶네", "캡처했음", "친구한테 링크 보냈어요", "퇴근하고 보니까 힐링됨", "자기 전에 보는 중", "밥 먹으면서 보는 중", "공부하다 쉬는 중", "출근길에 보는 중", "가족이랑 같이 보는 중", "혼자 보다가 터짐", "내일도 올게요", "한 번 더 볼까", "시간 가는 줄 몰랐네", "다음 편 기다려지네"];   // 내 이야기
-  const CC_N = ["옛날 생각나네", "이때 진짜 재밌었는데", "이런 방송 그립네", "추억 여행 중", "벌써 끝나가네 아쉽", "더 보고 싶은데", "길게 해주면 좋겠네"];   // 그리움
-  const CC_Y = [], CC_Q = ["이거 몇 화예요?", "무슨 장면이에요?", "이 노래 제목 아시는 분?", "어디까지 봤더라", "이거 언제 방송이에요?", "다음 영상은 뭐예요?", "혹시 풀버전 있어요?", "자막은 따로 있나요?", "이 맵 이름 뭐였죠?", "게스트 누구예요?", "저만 소리 작아요?", "이거 처음 보는데 재밌어요?", "지금 몇 분 지났어요?", "이 부분 어디서 볼 수 있죠?"];
-  function buildChat() {   // 가짜 채팅 글 2000여 개를 만들어요 (실제 사람 글이 아니에요)
-    const set = new Set(CHAT_T);
-    CC_Q.forEach(q => set.add(q));
-    for (let y = 2020; y <= 2026; y++) for (let m = 1; m <= 12; m += 2) set.add(y + "년 " + m + "월에 본 사람 손");
-    for (let y = 2020; y <= 2026; y++) set.add(y + "년부터 본 사람 있나요");
-    const mix = (list, os, cs) => list.forEach(a => os.forEach(o => cs.forEach(c => { if (/ㅋ/.test(o) && /ㅋ/.test(c)) return; if (o.trim() && c.trim() && Math.random() < .3) return; set.add((o + a + c).trim()); })));   // 말머리·말끝은 글 종류에 맞는 것만 붙여요
-    mix(CC_E, ["", "", "", "와 ", "아 ", "ㅋㅋ ", "역시 "], ["", "", "", " ㅋㅋ", " ㅋㅋㅋ", " ㅎㅎ", " ㄹㅇ", " ㅇㅈ", " ㅇㅇ"]);
-    mix(CC_S, ["", "", "", "아 ", "오 "], ["", "", "", "~", " ㅎㅎ", " ㅋㅋ", " ㅋㅋㅋ"]);
-    mix(CC_N, ["", "", "아 ", "오 "], ["", "", "", " ㅠㅠ", "..", "~"]);
-    const base = new Set([...CHAT_T, ...CC_Q]), rest = [...set].filter(x => !base.has(x)).map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]).slice(0, 2000 - base.size);
-    return [...base, ...rest];
-  }
-  let liveT = 0;
-  const CM_CAT = {
-    "탈출맵": ["이 맵 처음 봤을 때 진짜 막막했는데 ㅋㅋ", "힌트가 하나도 안 보이는데 어떻게 푸는 거지", "탈출맵은 역시 잉여맨이죠", "맵 분위기 좋네요", "여기서 한참 헤맸던 기억 ㅋㅋ", "퍼즐 푸는 거 보니까 대단하네", "저 상황에서 침착한 거 대박", "답 알고 보면 허무한 게 탈출맵의 매력임"],
-    "상황극": ["상황극 대사 진짜 찰지네 ㅋㅋ", "연기력 미쳤다 ㅋㅋㅋ", "이 상황극 다시 봐도 웃김", "즉흥이라는 게 믿기지 않음", "합 맞는 거 보소", "표정 연기 ㅋㅋㅋ", "이런 상황극 또 해주세요", "대사 하나하나가 짤감이네"],
-    "게임": ["게임 실력 ㄷㄷ", "저 판단 맞나 ㅋㅋ", "저도 이 게임 해봤는데 어렵던데", "게임하다 터지는 순간 ㅋㅋ", "플레이 보는 맛이 있네", "다음 판도 궁금함", "이 게임 지금 해도 재밌을까요?", "손 빠른 거 보소"],
-    "하이라이트": ["하이라이트만 모아놓으니까 시간 순삭", "하이라이트 편집 센스 좋네요", "이 장면 짤로 돌았었는데 ㅋㅋ", "클립 좋네요 저장함", "하이라이트 몇 번째 정주행인지 모르겠음", "풀버전도 보고 싶어지네"],
-    "콘텐츠특집": ["특집이라 그런지 구성이 알차네요", "특집 기획 좋네요", "이런 특집 또 해주면 좋겠다", "특집은 믿고 봄", "스케일 커졌네 ㅋㅋ", "준비 많이 한 티가 나네요"],
-    "잉여맨뒷담화": ["뒷담화 편은 수다 듣는 맛이 있음", "뒷담화인데 왜 이렇게 힐링되죠 ㅋㅋ", "썰 푸는 거 재밌네요", "수다 떠는 분위기 좋다", "이런 얘기가 제일 재밌음", "라디오처럼 틀어놓기 좋네요"],
-    "아프리카TV": ["아프리카 때 생각나네요", "옛날 방송 보는 느낌 좋네", "그때 채팅 치던 사람 손 ㅋㅋ", "아프리카 시절 그립네요", "이 시절 방송이 제일 재밌었는데"],
-    "게스트출연": ["게스트 케미 좋네요", "게스트 분 말솜씨 대박", "게스트 나올 때마다 재밌음", "초대 손님 텐션 ㅋㅋ", "다음 게스트도 기대됨", "둘이 합 맞는 거 보소"],
-    "개인녹화본": ["녹화본 남겨줘서 고마워요", "이런 영상 남아 있는 게 대박이네", "녹화본 퀄 좋네요", "찾아줘서 감사합니다", "보존해주신 분 복 받으세요"],
-    "펌녹화본": ["펌이라도 올려줘서 고마워요", "이거 구하기 힘든 건데 감사합니다", "화질 안 좋아도 추억이라 좋음", "어디서 구하셨어요 대박"],
-    "최신 아프리카TV 다시보기": ["어제 라이브 놓쳤는데 다시보기로 봄", "라이브 못 봐서 아쉬웠는데 감사해요", "다시보기 올려줘서 고마워요", "최근 방송도 재밌네요", "방금 막 올라온 거죠?"],
-    "최신 트위치/유튜브 다시보기": ["어제 라이브 놓쳤는데 다시보기로 봄", "라이브 못 봐서 아쉬웠는데 감사해요", "다시보기 올려줘서 고마워요", "최근 방송도 재밌네요", "트위치 다시보기 기다렸어요"]
-  };
-  const CM_KW = [[/라이브/, ["라이브 때 채팅 폭주했던 기억 ㅋㅋ", "라이브로 봤는데 다시 봐도 재밌네요"]], [/뒷풀이|뒷담/, ["뒷풀이 분위기 좋네요", "뒷풀이가 본방보다 재밌을 때 있음"]], [/합방/, ["합방 케미 좋네요", "합방은 항상 재밌음"]], [/특집|기념/, ["기념일 같은 날 이런 방송이라니", "특집 방송 준비 고생하셨어요"]], [/탈출|맵/, ["맵 이름만 봐도 추억이네요"]], [/ㅋㅋ|ㅎㅎ/, ["제목부터 웃기네 ㅋㅋ"]], [/\d+\s*(화|편|부)/, ["시리즈로 쭉 보는 중입니다"]]];
-  function cmFor(v) {   // 영상 제목·분류에 맞는 가짜 댓글 글 (실제 사람 글이 아니에요)
-    const raw = String(v.title || ""), dm = raw.match(/(20\d\d)[.\-](\d{1,2})[.\-](\d{1,2})/), yr = dm ? dm[1] : "", mo = dm ? +dm[2] : 0;
-    const ct = raw.replace(/\[[^\]]*\]|\([^)]*\)|\d{4}[.\-]\d{1,2}[.\-]\d{1,2}|[#~_*]+/g, " ").replace(/\s+/g, " ").trim(), words = ct.split(" ").filter(w => w.length >= 2 && /[가-힣A-Za-z]/.test(w));
-    const kw = (words.sort((a, b) => b.length - a.length)[0] || ct || "이 영상").slice(0, 10), short = (() => { const s = ct || raw; if (s.length <= 16) return s || "이 영상"; const cut = s.slice(0, 16), i = cut.lastIndexOf(" "); return (i > 5 ? cut.slice(0, i) : cut) + "…"; })();
-    const L = [kw + " 편 다시 봐도 웃기네 ㅋㅋ", kw + " 부분에서 진짜 터짐", kw + " 보려고 왔어요", "제목 보고 들어왔는데 " + kw + " 역시 재밌네요", kw + " 이거 기다렸음", kw + " 편집 깔끔하네요", kw + " 이때 진짜 레전드였는데", kw + " 다음 편도 올려주세요", kw + " 몇 번째 보는지 모르겠음 ㅋㅋ", "「" + short + "」 이거 찾았다 ㅠㅠ", kw + " 하면 이 장면이죠", kw + " 편 BGM 뭐예요?", "아 " + kw + " 진짜 오랜만이다", kw + " 보다가 웃참 실패함", "친구한테 " + kw + " 편 링크 보냈어요"];
-    (CM_CAT[v.category] || []).forEach(t => L.push(t, t));
-    CM_KW.forEach(([re, ts]) => { if (re.test(raw)) ts.forEach(t => L.push(t, t, t)); });
-    if (yr) L.push(yr + "년 영상이네 ㅋㅋ 벌써 시간이 이렇게", yr + "년에 처음 봤던 기억 나요", yr + "년 " + mo + "월 방송이구나 그립네", yr + "년에 본 사람 손");
-    return [...new Set(L)];
-  }
-  function startLiveChat(v) {
-    clearTimeout(liveT); const panel = document.querySelector("#today .live-cm"); if (!panel || !v) return;
-    const list = panel.querySelector(".cm-l"), cnt = panel.querySelector(".cm-h b"), own = cmFor(v), ALL = window.__chatAll || (window.__chatAll = buildChat()), dayN = hash("cm" + todayKey);
-    let total = 120 + dayN % 2200, viewers = 300 + hash("live" + todayKey) % 4200; const used = [], nicks = [];
-    const pick = arr => { let x, t = 0; do { x = arr[Math.floor(Math.random() * arr.length)]; } while (used.includes(x) && ++t < 15); used.push(x); if (used.length > 40) used.shift(); return x; };
-    const text = () => Math.random() < .68 && own.length ? pick(own) : pick(ALL);
-    const nick = () => { let n, t = 0; do { n = CHAT_P[Math.floor(Math.random() * CHAT_P.length)] + CHAT_S[Math.floor(Math.random() * CHAT_S.length)] + (Math.random() < .5 ? Math.floor(Math.random() * 99) : ""); } while (nicks.includes(n) && ++t < 10); nicks.push(n); if (nicks.length > 30) nicks.shift(); return n; };
-    const mk = (when, likes, fresh) => { const n = nick(), c = document.createElement("div"); c.className = "cm" + (fresh ? " fresh" : ""); c.innerHTML = '<i style="background:hsl(' + (hash(n) % 360) + ',55%,48%)">' + esc(n.charAt(0)) + '</i><div><p><b>' + esc(n) + '</b><small>' + when + '</small></p><span>' + esc(text()) + '</span><em>👍 ' + likes + '</em></div>'; return c; };
-    const show = () => { cnt.textContent = total.toLocaleString("ko-KR") + "개"; };
-    ["3시간 전", "1시간 전", "42분 전", "9분 전"].forEach(w => list.appendChild(mk(w, Math.floor(Math.random() * 130), false))); show();
-    const add = () => {
-      if (!document.querySelector("#today .live-cm")) return;
-      if (!document.hidden) {
-        const c = mk("방금 전", Math.floor(Math.random() * 4), true); list.insertBefore(c, list.firstChild); while (list.children.length > 4) list.lastChild.remove();
-        total++; show(); viewers = Math.max(250, viewers + Math.round((Math.random() - .45) * viewers * .02));
-        const lv = document.querySelector("#today .live-view"); if (lv && lv.lastChild) lv.lastChild.textContent = viewers.toLocaleString("ko-KR") + "명 시청 중";
-      }
-      liveT = setTimeout(add, 2200 + Math.random() * 3200 - Math.min(1500, (viewers - 300) / 3)); 
-    };
-    liveT = setTimeout(add, 1800);
-  }
   function renderToday() {
     const box = $("today");
     const v = isHome() && all.length ? (byKey(todayKey) || all[hash(new Date().toDateString()) % all.length]) : null;
     box.hidden = !v; if (!v) return;
     todayKey = key(v); box.dataset.k = todayKey;
     box.innerHTML = `<div class="hero-bg" style="--g:${grad(v.category)}">${v.thumb ? `<img src="${esc(v.thumb)}" alt="">` : ""}</div>
-      <div class="hero-in"><span class="live-tag"><i></i>LIVE</span><h2>${esc(v.title)}</h2>
-      <p class="hero-meta"><span class="cat-dot" style="--c:${dot(v.category)}">${esc(v.category || "기타")}</span>${ytId(v) ? "<span>바로 재생돼요</span>" : ""}<span class="live-view"><i></i>${(300 + hash("live" + todayKey) % 4200).toLocaleString("ko-KR")}명 시청 중</span></p>
+      <div class="hero-in"><span class="live-tag today-tag">오늘의 추천</span><h2>${esc(v.title)}</h2>
+      <p class="hero-meta"><span class="cat-dot" style="--c:${dot(v.category)}">${esc(v.category || "기타")}</span>${ytId(v) ? "<span>바로 재생돼요</span>" : ""}</p>
       <div class="acts"><a class="btn primary" data-go href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener noreferrer">${ytId(v) ? "바로 보기" : "다시보기" + OUT}</a>
-      <button class="btn glass" type="button" data-fav>${favs.has(todayKey) ? "♥ 담았어요" : "♡ 즐겨찾기"}</button></div></div>
-      <div class="live-cm" aria-hidden="true"><div class="cm-h">댓글 <b></b></div><div class="cm-l"></div></div>
-      <div class="live-bar" aria-hidden="true"><b style="width:${Math.max(4, Math.min(100, ((Date.now() + 9 * 36e5) % 864e5) / 864e3)).toFixed(1)}%"><i></i></b></div>`;
-    startLiveChat(v);
+      <button class="btn glass" type="button" data-fav>${favs.has(todayKey) ? "♥ 담았어요" : "♡ 즐겨찾기"}</button></div></div>`;
     if (box.dataset.shown !== todayKey) { box.dataset.shown = todayKey; box.classList.remove("anim"); void box.offsetWidth; box.classList.add("anim"); }
   }
   const ARR = d => `<button class="arr ${d < 0 ? "l" : "r"}" type="button" data-dir="${d}" aria-label="${d < 0 ? "앞으로" : "뒤로"} 넘기기"><svg viewBox="0 0 24 24"><path d="${d < 0 ? "M14 6l-6 6 6 6" : "M10 6l6 6-6 6"}"/></svg></button>`;
@@ -1495,9 +1422,7 @@
   }
   const clicks = (sel, need, ms, fn) => { let n = 0, t = 0; document.addEventListener("click", e => { if (!e.target.closest(sel)) return; if (Date.now() - t > ms) n = 0; t = Date.now(); if (++n >= need) { n = 0; fn(e); } }); };
   clicks(".logo", 7, 3000, e => { const lg = e.target.closest(".logo"); lg.classList.add("egg-spin"); setTimeout(() => lg.classList.remove("egg-spin"), 1200); egg("logo", "잉여잉여~ 로고가 신나서 돌아요", "✨"); });
-  clicks("#today .live-tag", 5, 4000, () => egg("live", "방송 종료… 는 거짓말이에요 ㅋㅋ 이건 다시보기!", "📺"));
   clicks("footer", 5, 4000, e => { if (!e.target.closest("a, button")) egg("foot", "만든 사람: 잉여맨 팬 ♥ 모두 와줘서 고마워요", "💌"); });
-  clicks("#today .live-view", 1, 1000, () => { const lv = document.querySelector("#today .live-view"); if (lv && lv.lastChild) { const m = lv.lastChild.textContent.replace(/[^\d]/g, ""); lv.lastChild.textContent = (+m + 1).toLocaleString("ko-KR") + "명 시청 중"; } egg("view", "시청자가 1명 늘었어요. 바로 당신 👋", "👋"); });
   clicks("#totop", 10, 6000, () => egg("top", "그만 눌러요 ㅋㅋ 이미 맨 위예요", "⬆️"));
   (() => { const seq = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"]; let p = 0; document.addEventListener("keydown", e => { if (/INPUT|TEXTAREA/.test((e.target.tagName || ""))) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; p = k === seq[p] ? p + 1 : (k === seq[0] ? 1 : 0); if (p === seq.length) { p = 0; egg("konami", "↑↑↓↓←→←→BA! 전설의 코드를 아시네요", "🎮"); } }); })();
   $("q").addEventListener("input", () => { if (/^[ㅋㅎ]{6,}$/.test($("q").value.trim())) egg("laugh", "웃음이 감지됐어요 ㅋㅋㅋㅋㅋ", "😂"); });

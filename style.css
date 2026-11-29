@@ -2112,3 +2112,5 @@ html[data-motion] #today .cm.fresh { animation:cmIn .45s cubic-bezier(.2,.8,.3,1
 @media (max-width:860px) { .live-cm { top:12px; bottom:auto; right:12px; width:66%; padding:9px 11px 3px; } .live-cm .cm-h { margin-bottom:6px; font-size:12px; } .cm { gap:8px; padding-bottom:7px; } .cm > i { width:22px; height:22px; font-size:11px; } .cm span { font-size:12px; -webkit-line-clamp:1; } .cm em { display:none; } .cm:nth-child(n+3) { display:none; } .cm:nth-child(2) { border-bottom:0; } }
 @media (min-width:861px) { #today .hero-in { max-width:calc(100% - 420px); } }
 @media (max-width:860px) { #today .hero-in { padding-top:112px; } }
+
+.live-tag.today-tag { background:rgba(255,255,255,.22); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
