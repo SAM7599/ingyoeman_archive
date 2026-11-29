@@ -42,13 +42,43 @@ button.go{height:42px;padding:0 24px;border:0;border-radius:10px;background:var(
 .tips{margin-top:26px;font-size:13.5px;color:var(--sub)}
 .tips b{color:var(--ink)}
 .foot{margin-top:30px;font-size:12.5px;color:var(--sub)}
+
+body{background:radial-gradient(900px 380px at 50% -120px,var(--acs),transparent 70%),var(--bg);background-repeat:no-repeat}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:26px 22px 24px;margin-bottom:18px;color:#fff;background:linear-gradient(135deg,#e5324b 0%,#a31d6b 55%,#4a2a8f 100%);box-shadow:0 10px 30px -12px rgba(163,29,107,.55)}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.1)}
+.hero::before{width:190px;height:190px;right:-50px;top:-70px}
+.hero::after{width:110px;height:110px;right:70px;bottom:-60px;background:rgba(255,255,255,.08)}
+.hero .back{color:rgba(255,255,255,.85);margin-bottom:14px;position:relative}
+.hero .back:hover{color:#fff}
+.hero h1{position:relative;color:#fff;font-size:32px;margin:0 0 8px;display:flex;align-items:center;gap:10px}
+.hero h1 .gl{font-size:34px;display:inline-block;transform-origin:70% 70%;animation:sway 3.2s ease-in-out 1}
+@keyframes sway{0%,100%{transform:rotate(0)}30%{transform:rotate(-16deg)}60%{transform:rotate(10deg)}}
+.hero .lead{position:relative;color:rgba(255,255,255,.92);margin:0;max-width:34em}
+.hero .chips{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.hero .chips span{font-size:12.5px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28)}
+.box{box-shadow:0 8px 24px -14px rgba(0,0,0,.35);border-radius:20px;padding:18px}
+textarea{transition:border-color .15s,box-shadow .15s}
+textarea:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 4px var(--acs)}
+button.go{box-shadow:0 6px 14px -6px var(--ac);transition:transform .12s}
+button.go:hover{transform:translateY(-1px)}
+.it{position:relative;padding-left:20px;transition:transform .15s,box-shadow .15s}
+.it::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--ac);opacity:.75}
+.it:hover{transform:translateY(-2px);box-shadow:0 10px 22px -14px rgba(0,0,0,.4)}
+.tips{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:14px 18px;line-height:1.9}
+.tips b{display:block;margin-bottom:2px;font-size:14.5px}
+.foot{text-align:center}
+@media (prefers-reduced-motion:reduce){.hero h1 .gl{animation:none}.it,button.go{transition:none}}
+@media (max-width:520px){.hero{padding:20px 16px}.hero h1{font-size:26px}}
 </style>
 </head>
 <body>
 <div class="wrap">
+<header class="hero">
 <a class="back" href="./">← 사이트로 돌아가기</a>
-<h1>기억 더듬기</h1>
+<h1><span class="gl" aria-hidden="true">🔎</span>기억 더듬기</h1>
 <p class="lead">제목은 생각 안 나는데 장면은 기억나나요? 떠오르는 대로 적어 보세요. 조각만 맞아도, 오타가 있어도 찾아 드려요.</p>
+<div class="chips"><span>줄임말 OK</span><span>초성 OK</span><span>오타 OK</span></div>
+</header>
 
 <div class="box">
   <textarea id="q" placeholder="예) 2020년 비 오는 날 방송 / 무인도에서 마크 하던 거 / ㅌㅊㅁ 아버지" aria-label="기억나는 내용"></textarea>
@@ -62,7 +92,7 @@ button.go{height:42px;padding:0 24px;border:0;border-radius:10px;background:var(
 <div class="sum" id="sum" aria-live="polite"></div>
 <ul class="res" id="res"></ul>
 
-<div class="tips"><b>이렇게 적으면 더 잘 찾아요</b><br>
+<div class="tips"><b>💡 이렇게 적으면 더 잘 찾아요</b>
 · 연도·월을 적으면 날짜가 있는 제목을 먼저 보여 줘요 (예: 2020년 5월)<br>
 · 줄임말도 알아들어요 (마크 → 마인크래프트, 방탈 → 탈출맵)<br>
 · 초성만 적어도 돼요 (ㅇㅂㅈㅇㅊㅅ)<br>
