@@ -96,17 +96,6 @@
   function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2200); }
 
   /* ── 화면 보조 (로그인·서버 없이 이 기기에서만 동작해요) ── */
-  let QZ = null, qst = store.get("qzs1", null);
-  function syncQuiz() {
-    const home = $("home"); if (!home || $("home").hidden) return;
-    const el = $("qz"), html = quizHtml();
-    if (el) { if (html) el.outerHTML = html; else el.remove(); } else if (html) home.insertAdjacentHTML("afterbegin", html);
-  }
-  function quizReport(ok) {   // 퀴즈 기록은 이 기기에만 저장돼요
-    const s = qst && typeof qst.all === "number" ? qst : { all: 0, ok: 0, streak: 0 };
-    s.all++; if (ok) { s.ok++; s.streak = (s.streak || 0) + 1; } else s.streak = 0;
-    qst = s; store.set("qzs1", s); try { achCheck(); } catch (x) {}
-  }
   const HEART = `<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>`;
   const OUT = `<svg class="out" viewBox="0 0 24 24"><path d="M9 6h9v9M18 6L7 17"/></svg>`;
   const CARD = `<svg class="ci" viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="11" height="17" rx="2.2"/><path d="M12 9.2l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z"/></svg>`;
@@ -289,33 +278,12 @@
     return `<section class="row"><div class="row-h"><h2>${c ? `<i style="--c:${dot(c)}"></i>` : ""}${esc(title)}<em>${list.length}</em></h2>${more}</div>
       <div class="rail-wrap">${ARR(-1)}<div class="rail">${list.slice(0, 14).map(v => cardHtml(v, true)).join("")}</div>${ARR(1)}</div></section>`;
   }
-  /* ── 오늘의 한 줄 퀴즈: 하루에 하나, quiz.json에서 날짜로 골라요 (정답 기록은 이 기기에만 저장) ── */
-  const qzDay = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);
-  const qzStep = n => [7, 11, 13, 17, 19, 1].find(s => { let a = s, b = n; while (b) [a, b] = [b, a % b]; return a === 1; });
-  function quizHtml() {
-    if (!QZ || !QZ.length) return "";
-    const d = qzDay(), n = QZ.length, q = QZ[(d * qzStep(n)) % n], st = store.get("qz1", null), got = st && st.d === d ? st.p : -1;
-    if (got >= 0) {   // 풀고 나면 한 줄로 접어 둬요 (눌러서 해설 보기)
-      const ok = got === q.a;
-      return `<details class="qz qz-done ${ok ? "ok" : "no"}" id="qz"><summary><span class="qz-t">🧠 오늘의 퀴즈</span><b>${ok ? "정답! 🎉" : "아쉬워요"}</b><em>내일 또 만나요</em></summary><p class="qz-q">${esc(q.q)}</p><p class="qz-r ${ok ? "ok" : "no"}"><b>${ok ? "정답이에요!" : "정답은 \"" + esc(q.o[q.a]) + "\""}</b><span>${esc(q.e)}</span></p>${qst && qst.all ? `<p class="qz-s">연속 정답 <b>${qst.streak}번</b> · 정답률 <b>${Math.round(qst.ok / qst.all * 100)}%</b> (${qst.all}문제 중 ${qst.ok}개)</p>` : ""}<p class="qz-n">내일 새 퀴즈가 나와요 · 참고: 나무위키 「잉여맨」 문서 (CC BY-NC-SA 2.0 KR)</p></details>`;
-    }
-    const opts = q.o.map((t, i) => `<button type="button" class="qz-o" data-qz="${i}">${esc(t)}</button>`).join("");
-    return `<section class="qz" id="qz" aria-label="오늘의 한 줄 퀴즈"><div class="qz-h"><span class="qz-t">🧠 오늘의 한 줄 퀴즈</span></div><p class="qz-q">${esc(q.q)}</p><div class="qz-os">${opts}</div><p class="qz-n">매일 하나씩 바뀌어요 · 틀려도 괜찮아요</p></section>`;
-  }
-  fetch("quiz.json").then(r => r.ok ? r.json() : Promise.reject()).then(d => { if (Array.isArray(d)) { QZ = d; const el = $("qz"); if (el) el.outerHTML = quizHtml(); else if (isHome()) render(); } }).catch(() => {});
-  $("home").addEventListener("click", e => {
-    const b = e.target.closest && e.target.closest("[data-qz]"); if (!b || !QZ) return;
-    const n = QZ.length, q = QZ[(qzDay() * qzStep(n)) % n], pick = +b.dataset.qz;
-    store.set("qz1", { d: qzDay(), p: pick });
-    const el = $("qz"); if (el) el.outerHTML = quizHtml();
-    quizReport(pick === q.a);
-  });
 
   function renderHome() {   // 첫 화면: 분류별로 한 줄씩
     const sorted = all.slice().sort((a, b) => order(b) - order(a));
     const extra = [...new Set(all.map(v => v.category).filter(c => c && !CATS.includes(c)))].sort();
     const top = ranked(all).slice(0, 10);
-    $("home").innerHTML = quizHtml() +
+    $("home").innerHTML =
       (top.length ? `<section class="row"><div class="row-h"><h2>인기 영상</h2><a class="more" href="#rank">랭킹 전체 보기</a></div>
         <div class="rail-wrap">${ARR(-1)}<div class="rail">${top.map((v, i) => cardHtml(v, true, i + 1)).join("")}</div>${ARR(1)}</div></section>` : "") +
       recoHtml() +
@@ -361,7 +329,8 @@
     $("vGrid").classList.toggle("on", view === "grid"); $("vList").classList.toggle("on", view === "rows");
     if (rank && !rankWas) { $("grid").classList.add("rank-in"); setTimeout(() => $("grid").classList.remove("rank-in", "anim"), 1800); }   // 랭킹 화면에 처음 들어올 때만 차례로 등장
     rankWas = rank;
-    $("grid").innerHTML = tiles ? tilesHtml() : list.slice(0, shown).map((v, i) => cardHtml(v, false, rank ? i + 1 : 0)).join("") || emptyHtml();
+    const rq = $("q").value.trim(), rh = !tiles && rq ? `<a class="recall-hint" href="recall.html#q=${encodeURIComponent(rq)}"><span aria-hidden="true">🔎</span><span><b>찾는 영상이 아닌가요?</b> 제목이 기억나지 않으면 「기억 더듬기」로 ‘${esc(rq)}’을(를) 찾아보세요</span></a>` : "";
+    $("grid").innerHTML = tiles ? tilesHtml() : rh + (list.slice(0, shown).map((v, i) => cardHtml(v, false, rank ? i + 1 : 0)).join("") || emptyHtml());
     $("sentinel").hidden = tiles || list.length <= shown;
     playIn($("grid"));
   }
@@ -578,13 +547,6 @@
     { id: "motion", g: "꾸미기·설정", e: "🍃", t: "차분한 모드", d: "움직임 줄이기 켜 보기", p: fl("motion") },
     { id: "sound", g: "꾸미기·설정", e: "🔊", t: "소리 조절", d: "효과음을 켜거나 꺼 보기", p: fl("sound") },
     { id: "popup", g: "꾸미기·설정", e: "🪟", t: "열기 방식 선택", d: "카페 글 여는 방식 바꿔 보기", p: fl("popup") },
-    /* 퀴즈 */
-    { id: "quiz1", g: "퀴즈", e: "🧠", t: "퀴즈 첫 도전", d: "오늘의 퀴즈 풀어 보기", p: () => [qst && qst.all || 0, 1] },
-    { id: "quiz10", g: "퀴즈", e: "📖", t: "퀴즈 열 번째", d: "퀴즈 10문제 풀기", p: () => [qst && qst.all || 0, 10] },
-    { id: "quiz30", g: "퀴즈", e: "🎓", t: "퀴즈 박사", d: "퀴즈 30문제 풀기", p: () => [qst && qst.all || 0, 30] },
-    { id: "qok10", g: "퀴즈", e: "✅", t: "정답왕", d: "퀴즈 10문제 맞히기", p: () => [qst && qst.ok || 0, 10] },
-    { id: "qs3", g: "퀴즈", e: "🎯", t: "3연속 정답", d: "퀴즈를 3번 연속으로 맞히기", p: () => [qst && qst.streak || 0, 3] },
-    { id: "qs7", g: "퀴즈", e: "⚡", t: "7연속 정답", d: "퀴즈를 7번 연속으로 맞히기", p: () => [qst && qst.streak || 0, 7] },
     /* 특별 */
     { id: "hol", g: "특별", e: "🎉", t: "기념일 손님", d: "기념일 로고가 걸린 날 방문하기", p: fl("hol") },
     { id: "newyear", g: "특별", e: "🎍", t: "새해 첫 방문", d: "새해나 설날에 방문하기", p: fl("newyear") },

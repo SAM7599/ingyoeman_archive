@@ -2124,3 +2124,10 @@ html[data-motion] #today .cm.fresh { animation:cmIn .45s cubic-bezier(.2,.8,.3,1
 #today .live-tag { margin-bottom:12px; height:24px; }
 @media (min-width:861px) { #today .hero-in { max-width:760px; } }
 @media (max-width:860px) { #today .hero-in { padding:20px 18px; } #today h2 { font-size:21px; } #today .acts { margin-top:12px; } #today .btn { height:42px; } }
+
+/* 검색 결과 위의 기억 더듬기 안내 */
+.recall-hint { grid-column:1/-1; display:flex; align-items:center; gap:12px; padding:12px 16px; border:1px solid var(--line); border-radius:14px; background:var(--card, var(--bg)); color:var(--sub); text-decoration:none; font-size:14px; line-height:1.5; }
+.recall-hint:hover { border-color:var(--accent); color:var(--ink); }
+.recall-hint b { color:var(--ink); }
+.recall-hint > span:first-child { font-size:20px; }
+.rows .recall-hint { margin-bottom:10px; }
