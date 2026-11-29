@@ -8,7 +8,7 @@
   const $ = id => document.getElementById(id);
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (window.__sd && (k === "favs" || k === "recent" || k === "sov1")) window.__sd(); }
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
   const SITE = window.SITE || {};
   /* ── 처음 오신 분께 보여 드리는 인트로 ── */
@@ -96,201 +96,25 @@
   const byKey = k => all.find(v => key(v) === k);
   function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2200); }
 
-  /* ── 구글 로그인 — 서버 주소는 config.js 의 rating ── */
-  const RATE = /^(https:\/\/|http:\/\/localhost)/i.test(SITE.rating || "") ? SITE.rating.replace(/\/+$/, "") : "";
-  let QZ = null, meI = null, isAdm = false, rtok = store.get("dtok", null);
-  const GID = SITE.google || "";
-  /* 구글 로그인: 버튼을 눌러 로그인하면 구글이 확인 정보를 주고, 서버가 그걸 검사해서 우리 사이트용 토큰을 줘요 */
-  let gsiReady = false;
-  async function onGoogle(resp) {
-    try {
-      const r = await fetch(RATE + "/google", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential: resp.credential, adult: (() => { try { return JSON.parse(localStorage.getItem("consent1")).adult === true; } catch (e) { return false; } })() }) });
-      if (r.status === 403) { const j = await r.json().catch(() => ({})); if (j.error === "banned") return alert("운영자에 의해 정지된 계정이에요."); if (j.error === "abroad") return alert("해외에서는 로그인할 수 없어요. 한국에서 접속해 주세요.");  if (j.error === "cooldown") return toast("내 정보를 삭제한 뒤 24시간 동안은 다시 로그인할 수 없어요. 약 " + (j.hours || 24) + "시간 뒤에 해 주세요"); return toast("이용이 제한되어 로그인할 수 없어요"); }
-      if (r.status === 400) { const j = await r.json().catch(() => ({})); if (j.error === "adult") return toast("만 19세 이상만 로그인할 수 있어요. 새로고침해서 동의 화면에서 확인해 주세요"); }
-      if (!r.ok) return toast("로그인하지 못했어요. 잠시 후 다시 해 주세요");
-      const d = await r.json(); rtok = { t: d.token, name: d.name || "" }; isAdm = !!d.admin; syncAdm(); store.set("dtok", rtok);
-      toast("구글로 로그인했어요"); loadRatings();
-    } catch (e) { toast("로그인하지 못했어요. 잠시 후 다시 해 주세요"); }
-  }
-  /* ── 상단 구글 로그인 버튼 ── */
+  /* ── 화면 보조 (로그인·서버 없이 이 기기에서만 동작해요) ── */
+  let QZ = null, qst = store.get("qzs1", null);
   function syncQuiz() {
     const home = $("home"); if (!home || $("home").hidden) return;
     const el = $("qz"), html = quizHtml();
     if (el) { if (html) el.outerHTML = html; else el.remove(); } else if (html) home.insertAdjacentHTML("afterbegin", html);
   }
-  function gLoad(cb) {
-    if (window.google && google.accounts) return cb();
-    if (document.getElementById("gsi")) { const w = setInterval(() => { if (window.google && google.accounts) { clearInterval(w); cb(); } }, 300); setTimeout(() => clearInterval(w), 8000); return; }
-    const sc = document.createElement("script"); sc.id = "gsi"; sc.src = "https://accounts.google.com/gsi/client"; sc.async = true; sc.onload = cb; document.head.appendChild(sc);
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-play]")) { try { achFlag("play"); } catch (x) {} } });
+  function quizReport(ok) {   // 퀴즈 기록은 이 기기에만 저장돼요
+    const s = qst && typeof qst.all === "number" ? qst : { all: 0, ok: 0, streak: 0 };
+    s.all++; if (ok) { s.ok++; s.streak = (s.streak || 0) + 1; } else s.streak = 0;
+    qst = s; store.set("qzs1", s); try { achCheck(); } catch (x) {}
   }
-  function gBtn(el, o) {
-    gLoad(() => { try {
-      if (!gsiReady) { google.accounts.id.initialize({ client_id: GID, callback: onGoogle, ux_mode: "popup" }); gsiReady = true; }
-      google.accounts.id.renderButton(el, { theme: document.documentElement.getAttribute("data-theme") === "light" ? "outline" : "filled_black", size: "large", ...o });
-    } catch (e) {} });
-  }
-  function drawPromoBtn() { const b = $("gBtnPromo"); if (b && !b.firstChild) gBtn(b, { text: "signin_with", shape: "pill", locale: "ko" }); }
-  const tipDay = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);
-  let tipOn = store.get("tip_hide", 0) !== tipDay(), tipT = 0, qst = store.get("qzs1", null), pulled = false, pullBusy = false, pushT = 0, vmapC = null;
-  /* ── 로그인 프로필 (구글 이름·사진은 쓰지 않고, 사이트 닉네임과 내 기록만 보여줘요) ── */
-  const PFACE = ["🦊", "🐻", "🐼", "🐯", "🐸", "🐧", "🦁", "🐰", "🐨", "🐙", "🦉", "🐳"];
-  const profHue = n => hash(n || "나") % 360;
-  const profFace = n => PFACE[hash(n || "나") % PFACE.length];
-  function profHtml() {
-    const nm = (meI && meI.name) || (rtok && rtok.name) || "나";
-    let ach = "-", achAll = "";
-    try { const list = ACH.filter(a => a.id !== "all"); ach = list.filter(a => got[a.id]).length; achAll = "/" + list.length; } catch (e) {}
-    let fv = 0, op = 0; try { fv = favs.size; op = recent.length; } catch (e) {}
-    const q = qst && qst.all ? qst.ok + "/" + qst.all : "-";
-    const stat = (n, t) => `<li><b>${esc(String(n))}</b><span>${t}</span></li>`;
-    return `<div class="pf-top" style="--pg:${profHue(nm)}"><i class="pf-av" aria-hidden="true">${profFace(nm)}</i><div><small>로그인됨</small><b>${esc(nm)}</b>${meI && meI.title ? `<em>${esc(meI.title)}</em>` : ""}</div></div>`
-      + `<ul class="pf-st">${stat(fv, "즐겨찾기")}${stat(op, "열어본 영상")}${stat(q, "퀴즈 정답")}${stat(ach + achAll, "도전과제")}</ul>`
-      + `<div class="pf-go"><a href="#fav" data-pf>⭐ 내 즐겨찾기</a><a href="#recent" data-pf>🕘 열어본 영상</a><a href="#ach" data-pf>🏆 도전과제</a></div>`
-      + `<p class="pf-n">닉네임은 구글 이름이 아니라 사이트가 정해 준 별명이에요. 구글 이름과 사진은 저장하지 않아요.</p>`
-      + `<button type="button" id="gOut">로그아웃</button><button type="button" id="gDel" class="g-del">내 정보 지우기</button>`;
-  }
-  function drawLogin() {
-    try { syncQuiz(); } catch (e) {}
-    document.body.classList.toggle("is-in", !!rtok); if (rtok) document.dispatchEvent(new Event("dlogin"));
-    const box = $("gTop"); if (!box) return;
-    if (!RATE || !GID) { box.hidden = true; return; }
-    box.hidden = false;
-    if (rtok) {
-      const nm = (meI && meI.name) || rtok.name || "나";
-      box.innerHTML = `<button type="button" class="round g-me" id="gMe" aria-haspopup="true" aria-expanded="false" title="${esc(nm)} (로그인됨)" style="--pg:${profHue(nm)}"><span>${esc(profFace(nm))}</span></button><div class="g-menu g-prof" id="gMenu" hidden></div>`;
-      syncPull(); return;
-    }
-    box.innerHTML = '<div id="gBtnTop"></div>' + (tipOn ? '<div class="g-tip" id="gTip" role="note"><button type="button" class="g-x" id="gTipX" aria-label="닫기">✕</button><span class="lp-badge">무료 회원</span><b class="g-tt">로그인 혜택</b><ul class="lp-rows"><li><i class="lp-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></i><div><b>즐겨찾기·열어본 영상 저장</b><span>기기를 바꿔도 그대로예요</span></div></li><li><i class="lp-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16M18 9.5l-1.2 1.4"/></svg></i><div><b>즐겨찾기 옆 탭</b><span>페이지를 안 옮기고 옆에서 바로 열어요</span></div></li><li><i class="lp-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7"/><path d="M12 17h.01"/></svg></i><div><b>오늘의 한 줄 퀴즈</b><span>매일 새 문제, 연속 정답·정답률 기록</span></div></li><li><i class="lp-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="11" rx="5"/><path d="M8 11v5M5.5 13.5h5M15.5 12.5h.01M18 14.5h.01"/></svg></i><div><b>미니게임</b><span>제목 빈칸 채우기</span></div></li></ul><button type="button" class="g-tipoff" id="gTipOff">오늘 하루 보지 않기</button></div>' : "");
-    const wide = window.innerWidth >= 861;
-    gBtn($("gBtnTop"), wide ? { text: "signin", shape: "pill", locale: "ko" } : { type: "icon", shape: "circle" });
-  }
-  /* ── 로그인 혜택: 즐겨찾기·열어본 영상·시리즈 고침을 계정에 저장해요 ── */
-  const vmap = () => { if (!vmapC || vmapC.n !== all.length) { vmapC = { n: all.length, m: {} }; all.forEach(v => { vmapC.m[vid(v)] = key(v); }); } return vmapC.m; };
-  const k2v = k => { const v = byKey(k); return v ? vid(v) : null; };
-  document.addEventListener("click", e => {   // 로그인 말풍선 닫기 / 오늘 하루 보지 않기
-    const x = e.target.closest && e.target.closest("#gTipX, #gTipOff"); if (!x) return;
-    tipOn = false; const t = $("gTip"); if (t) t.remove();
-    if (x.id === "gTipOff") { store.set("tip_hide", tipDay()); toast("오늘은 다시 안 보여드릴게요"); }
-  });
-  function syncPush() {
-    if (!rtok || !pulled || pullBusy) return;
-    clearTimeout(pushT);
-    pushT = setTimeout(() => {   // 바뀐 뒤 4초 기다렸다가 한 번에 보내요 (서버 부담을 줄여요)
-      const fav = [...favs].map(k2v).filter(Boolean).slice(0, 300), rec = recent.map(k2v).filter(Boolean).slice(0, 100), sov = store.get("sov1", {}) || {};
-      rApi("/sync", { method: "POST", body: JSON.stringify({ fav, rec, sov }) }).catch(() => {});
-    }, 4000);
-  }
-  window.__sd = syncPush;
-  function setQst(q) { if (!q || typeof q.all !== "number") return; qst = q; store.set("qzs1", q); const el = $("qz"); if (el && rtok) el.outerHTML = quizHtml(); }
-  async function syncPull() {
-    if (!rtok || pulled || pullBusy || !all.length) return;
-    pullBusy = true;
-    try {
-      const r = await rApi("/sync"); if (!r.ok) { pullBusy = false; return; }
-      const d = await r.json(), m = vmap();
-      let added = 0;
-      (d.fav || []).forEach(i => { const k = m[i]; if (k && !favs.has(k)) { favs.add(k); added++; } });
-      const have = new Set(recent), add = (d.rec || []).map(i => m[i]).filter(k => k && !have.has(k));
-      recent = [...recent, ...add].slice(0, RECENT_MAX);
-      const ov = { ...(d.sov || {}), ...(store.get("sov1", {}) || {}) };
-      store.set("favs", [...favs]); store.set("recent", recent);
-      if (Object.keys(ov).length) { store.set("sov1", ov); buildSeries(); }
-      setQst(d.quiz);
-      pulled = true; pullBusy = false;
-      render(); if (added) toast("계정에 저장된 즐겨찾기 " + added + "개를 불러왔어요");
-      syncPush();
-    } catch (e) { pullBusy = false; }
-  }
-  function quizReport(ok) {
-    if (!rtok) return;
-    rApi("/quiz", { method: "POST", body: JSON.stringify({ d: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), ok }) }).then(r => r.ok ? r.json() : null).then(setQst).catch(() => {});
-  }
-  document.addEventListener("click", e => {
-    if (e.target.closest && e.target.closest("[data-play]")) { try { achFlag("play"); } catch (x) {} }
-    const me = e.target.closest && e.target.closest("#gMe"), menu = $("gMenu");
-    if (me && menu) { if (menu.hidden) { menu.innerHTML = profHtml(); achFlag("prof"); } menu.hidden = !menu.hidden; me.setAttribute("aria-expanded", String(!menu.hidden)); return; }
-    if (e.target.closest && e.target.closest("[data-pf]") && menu) { menu.hidden = true; return; }
-    if (e.target.closest && e.target.closest("#gOut")) { rLogout(); toast("로그아웃했어요"); return; }
-    if (e.target.closest && e.target.closest("#gDel")) { deleteMine(); return; }
-    if (menu && !menu.hidden && !(e.target.closest && e.target.closest("#gMenu"))) menu.hidden = true;
-  });
-  drawLogin();
-  /* ── 방문자 수 (로그인 없이, 접속 주소를 하루짜리 코드로만 세요) ── */
-  (function () {
-    if (!RATE || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
-    const el = $("vis"); if (!el) return;
-    const nf = n => Number(n).toLocaleString("ko-KR");
-    let last = 0;
-    async function ping() {
-      if (document.visibilityState !== "visible" || Date.now() - last < 45000) return;
-      last = Date.now();
-      try {
-        const r = await fetch(RATE + "/ping", { method: "POST" }); if (!r.ok) return;
-        const d = await r.json(); if (typeof d.today !== "number") return;
-        el.textContent = "지금 " + nf(Math.max(1, d.now || 0)) + "명 보는 중 · 오늘 방문 " + nf(Math.max(1, d.today || 0)) + "번";
-        el.hidden = false;
-      } catch (e) {}
-    }
-    ping(); setInterval(ping, 60000); document.addEventListener("visibilitychange", ping);
-  })();
-
-  const rApi = (path, opt) => fetch(RATE + path, { ...(opt || {}), headers: { ...(rtok ? { Authorization: "Bearer " + rtok.t } : {}), "Content-Type": "application/json" } });
-  const refreshMe = () => { if (rtok) rApi("/me").then(r => r.ok ? r.json() : null).then(d => { if (d && d.name) { meI = { name: d.name, cnt: d.cnt || 0, title: d.title || "", next: d.next || null }; drawRate(); } }).catch(() => {}); };
-  function rLogout() { pulled = false; pullBusy = false; qst = null; store.set("qzs1", null); meI = null; rtok = null; isAdm = false; syncAdm(); store.set("dtok", null); drawLogin(); }
-  function loadRatings() {   // 로그인 상태만 확인해요
-    if (!RATE || !rtok) return;
-    rApi("/me").then(r => r.status === 401 ? Promise.reject("login") : r.json()).then(d => { rtok.name = d.name || ""; meI = { name: d.name || "", cnt: d.cnt || 0, title: d.title || "", next: d.next || null }; isAdm = !!d.admin; syncAdm(); drawLogin(); }).catch(e => { if (e === "login") rLogout(); });
-  }
-    function deleteMine() {   // 내 정보 지우기: 안내 문구를 똑같이 입력해야 지워져요
-    if (!rtok || $("delAsk")) return;
-    const DEL_WORD = ((meI && meI.name) || rtok.name || "").trim();
-    if (!DEL_WORD) return toast("닉네임을 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요");
-    const m = document.createElement("div"); m.className = "modal del-ask"; m.id = "delAsk";
-    m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="delT"><div class="m-body"><h2 id="delT">내 정보를 지울까요?</h2><p class="del-p">즐겨찾기·열어본 영상·퀴즈 기록과 접속 기록이 모두 지워져요. 되돌릴 수 없고, 지운 뒤에는 자동으로 로그아웃돼요. 서버 부담을 줄이기 위해 지운 뒤 24시간 동안은 다시 로그인할 수 없어요.</p><p class="del-p">계속하려면 아래 칸에 내 닉네임 <b>${esc(DEL_WORD)}</b> 을(를) 똑같이 입력한 뒤 지우기를 눌러 주세요.</p><input id="delIn" type="text" autocomplete="off" placeholder="내 닉네임 입력" maxlength="40"><div class="del-acts"><button type="button" class="btn" id="delNo">취소</button><button type="button" class="btn del-go" id="delGo" disabled>지우기</button></div></div></div>`;
-    document.body.appendChild(m);
-    const inp = $("delIn"), go = $("delGo"), close = () => m.remove();
-    inp.addEventListener("input", () => { go.disabled = inp.value.trim() !== DEL_WORD; });
-    $("delNo").addEventListener("click", close);
-    m.addEventListener("click", e => { if (e.target === m) close(); });
-    m.addEventListener("keydown", e => { if (e.key === "Escape") close(); if (e.key === "Enter" && !go.disabled) go.click(); });
-    go.addEventListener("click", async () => {
-      if (inp.value.trim() !== DEL_WORD) return; go.disabled = true;
-      try {
-        const r = await rApi("/account/delete", { method: "POST", body: "{}" });
-        if (!r.ok) { go.disabled = false; return toast("지금은 지울 수 없어요. 잠시 후 다시 해 주세요"); }
-        close(); rLogout(); toast("내 정보를 모두 지우고 로그아웃했어요");
-      } catch (e) { go.disabled = false; toast("지금은 지울 수 없어요. 잠시 후 다시 해 주세요"); }
-    });
-    setTimeout(() => inp.focus(), 50);
-  }
-  const my0 = () => true;
-
-  /* ── 운영진 대시보드 (지정한 구글 계정만) ── */
-  /* 서버 상태 (운영진에게만 보여요) */
-  let srv = null, srvTimer = null;
-  async function srvCheck() {
-    if (!RATE) return;
-    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000), t0 = performance.now();
-    let s = "down", ms = 0;
-    try { const r = await fetch(RATE + "/me", { cache: "no-store", signal: ctl.signal }); ms = Math.round(performance.now() - t0); s = r.status < 500 ? (ms > 2000 ? "slow" : "ok") : "down"; } catch (e) { s = "down"; }
-    clearTimeout(to); srv = { s, ms, t: Date.now() }; { const L = store.get("srvlog", []); L.push({ t: srv.t, ms, s }); store.set("srvlog", L.slice(-60)); } srvDraw(); if (!$("admModal").hidden && !$("admUl")) drawStatus();
-  }
-  function srvDraw() {
-    if (!srv) return;
-    $("admDot").dataset.s = srv.s;
-    const msg = { ok: "정상", slow: "느려요", down: "연결 안 됨" }[srv.s];
-    const d = new Date(srv.t), hm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0");
-    $("admSrv").dataset.s = srv.s;
-    $("admSrvT").textContent = `서버: ${msg}` + (srv.s === "down" ? "" : ` · 응답 ${srv.ms}ms`) + ` · ${hm} 확인`;
-    $("admBtn").title = "운영진 대시보드 · 서버 " + msg;
-  }
-  function srvWatch(on) { clearInterval(srvTimer); srvTimer = null; if (on) { srvCheck(); srvTimer = setInterval(() => { if (!document.hidden) srvCheck(); }, 60000); } else srv = null; }
-  // ── 즐겨찾기 옆 탭: 구글 로그인한 사람에게만, 화면 왼쪽/오른쪽 가장자리에 붙어요 (위치는 설정에서 바꿔요) ──
+  // ── 즐겨찾기 옆 탭: 화면 왼쪽/오른쪽 가장자리에 붙어요 (위치는 설정에서 바꿔요) ──
   const SIDES = ["right", "left", "off"], SIDE_T = { right: "오른쪽", left: "왼쪽", off: "끄기" };
   const sidePos = () => { const v = store.get("sidefav", "right"); return SIDES.includes(v) ? v : "right"; };
   function syncSide() {
     const el = $("sideFav"), set = $("sideSet"); if (!el || !set) return;
-    const pos = sidePos(), on = !!rtok;
+    const pos = sidePos(), on = true;
     set.hidden = !on; $("sideSetV").textContent = SIDE_T[pos];
     el.hidden = !on || pos === "off";
     el.classList.toggle("l", pos === "left"); el.classList.toggle("r", pos !== "left");
@@ -305,7 +129,7 @@
     $("sdL").innerHTML = list.length ? list.map(v => `<div class="sd-i" data-k="${esc(key(v))}"><button class="sd-go" type="button"><span class="sd-th" style="--g:${grad(v.category)}">${v.thumb ? `<img src="${esc(v.thumb)}" alt="" loading="lazy">` : ""}</span><span class="sd-t"><b>${esc(v.title)}</b><small>${esc(v.category || "기타")}</small></span></button><button class="sd-x" type="button" aria-label="즐겨찾기에서 빼기" title="즐겨찾기에서 빼기">${HEART}</button></div>`).join("") : `<p class="sd-e"><b>아직 비어 있어요</b>영상의 하트(♡)를 누르면 여기에 모여요.</p>`;
   }
   function setDr(on) {
-    sdOpen = !!on && !!rtok;
+    sdOpen = !!on;
     const dr = $("sideDr"); if (!dr) return;
     if (sdOpen) drawDr();
     dr.classList.toggle("open", sdOpen); dr.setAttribute("aria-hidden", String(!sdOpen)); document.body.classList.toggle("sd-open", sdOpen);
@@ -322,63 +146,6 @@
   });
   document.addEventListener("click", e => { if (sdOpen && !e.target.closest("#sideDr, #sideFav, .modal")) setDr(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && sdOpen && $("modal").hidden) setDr(false); });
-  function syncAdm() { $("admBtn").hidden = !isAdm; srvWatch(isAdm); syncSide(); }
-  function openDash() { if (!isAdm) return; openStatus(); srvCheck(); }
-  /* ── 운영진 서버 상태 (지정한 구글 계정만) ── */
-  let tmap = null;
-  const vTitle = id => { if (!tmap) { tmap = {}; all.forEach(v => { tmap[vid(v)] = v.title || ""; }); } return tmap[id] || "(목록에서 사라진 영상)"; };
-  function openStatus() { $("admModal").hidden = false; $("admModal").scrollTop = 0; drawStatus(); }
-  function lineChart(L) {
-    if (L.length < 2) return `<p class="ch-empty">확인 기록이 쌓이면 그래프가 나와요. (1분마다 자동으로 확인해요)</p>`;
-    const W = 600, H = 170, P = { l: 56, r: 14, t: 14, b: 26 }, ok = L.filter(x => x.s !== "down"), top = Math.max(500, ...ok.map(x => x.ms)) * 1.1;
-    const X = i => P.l + (W - P.l - P.r) * i / (L.length - 1), Y = ms => P.t + (H - P.t - P.b) * (1 - Math.min(ms, top) / top);
-    let d = "", pen = false; L.forEach((x, i) => { if (x.s === "down") { pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Y(x.ms).toFixed(1); pen = true; });
-    const dots = L.map((x, i) => x.s === "down" ? `<circle cx="${X(i).toFixed(1)}" cy="${P.t + 6}" r="4.5" class="ch-bad"/>` : "").join("");
-    const hm = t => { const z = new Date(t); return String(z.getHours()).padStart(2, "0") + ":" + String(z.getMinutes()).padStart(2, "0"); };
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="서버 응답 속도 그래프"><line x1="${P.l}" x2="${W - P.r}" y1="${Y(2000)}" y2="${Y(2000)}" class="ch-warn"/><text x="${P.l - 6}" y="${Y(0) + 4}" class="ch-t" text-anchor="end">0</text><text x="${P.l - 6}" y="${P.t + 8}" class="ch-t" text-anchor="end">${Math.round(top)}ms</text><path d="${d}" class="ch-line"/>${dots}<text x="${P.l}" y="${H - 6}" class="ch-t">${hm(L[0].t)}</text><text x="${W - P.r}" y="${H - 6}" class="ch-t" text-anchor="end">${hm(L[L.length - 1].t)}</text></svg>`;
-  }
-  function drawStatus(note) {
-    const L = store.get("srvlog", []), okN = L.filter(x => x.s !== "down"), avg = okN.length ? Math.round(okN.reduce((s, x) => s + x.ms, 0) / okN.length) : 0, bad = L.length - okN.length;
-    $("admList").innerHTML = `<section class="st"><h3>서버 응답 속도</h3>${lineChart(L)}<p class="st-h">선이 <b>낮을수록 빨라요</b>. 점선(2초)을 넘으면 느린 거예요. 위쪽 <span class="st-red">빨간 점</span>은 연결이 안 됐던 때예요.${L.length ? ` 평균 ${avg}ms${bad ? ` · 안 된 적 ${bad}번` : ""} (이 기기에서 최근 ${L.length}번 확인 기준)` : ""}</p></section><section class="st" id="admUse"><h3>서버 사용량</h3><p class="st-h">불러오는 중…</p></section><section class="st" id="admUsers"><h3>의심 접속 기록</h3><p class="st-h">불러오는 중…</p></section><section class="st" id="admBn"><h3>정지된 계정</h3><p class="st-h">불러오는 중…</p></section><section class="st" id="admUl"><h3>로그인한 사람</h3><p class="st-h">불러오는 중…</p></section>`;
-    loadAdmUsers();
-  }
-  /* ── 운영진: 유저 관리 · 서버에 부담을 준 것으로 의심되는 접속 ── */
-  const KIND = { many_accounts: "한 접속 주소에서 하루에 계정 3개 이상 로그인", sync: "저장 요청을 너무 자주 보냄", login: "로그인 시도를 너무 자주 함", quiz: "퀴즈 기록 요청을 너무 자주 보냄" };
-  const when = t => { const z = new Date(t); return `${z.getMonth() + 1}/${z.getDate()} ${String(z.getHours()).padStart(2, "0")}:${String(z.getMinutes()).padStart(2, "0")}`; };
-  const bar = (pct, label) => { const c = pct >= 90 ? "#e5484d" : pct >= 70 ? "#f0a020" : "#2fb86b"; return `<div class="us-bar"><i style="width:${Math.min(100, Math.max(2, pct))}%;background:${c}"></i></div><p class="us-t">${label}</p>`; };
-  const mb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + "MB" : Math.max(1, Math.round(n / 1024)) + "KB";
-  async function loadUsage() {
-    const box = $("admUse"); if (!box) return;
-    try {
-      const r = await rApi("/admin/usage"); if (!r.ok) throw 0; const u = await r.json(), reqP = u.reqToday / u.reqLimit * 100, dbP = u.dbBytes / u.dbLimit * 100, left = Math.max(0, u.resetAt - Date.now()), h = Math.floor(left / 36e5), m = Math.floor(left % 36e5 / 6e4);
-      box.innerHTML = `<h3>서버 사용량 <small>(무료 한도 기준)</small></h3><p class="us-k">오늘 요청 수</p>` + bar(reqP, `약 <b>${u.reqToday.toLocaleString()}</b> / ${u.reqLimit.toLocaleString()}회 · 남은 한도 약 <b>${Math.max(0, 100 - reqP).toFixed(1)}%</b>`) +
-        `<p class="us-k">저장 공간</p>` + bar(dbP, `<b>${mb(u.dbBytes)}</b> / ${mb(u.dbLimit)} · 로그인한 사람 ${u.users}명`) +
-        `<p class="st-h">요청 수는 일부만 세어 계산한 <b>대략의 값</b>이에요(실제와 조금 다를 수 있어요). 하루 한도는 <b>한국 시간 오전 9시</b>에 새로 시작해요(${h}시간 ${m}분 남음). 정확한 값은 Cloudflare 사이트의 Workers 사용량에서 볼 수 있어요.</p>`;
-    } catch (e) { box.innerHTML = `<h3>서버 사용량</h3><p class="st-h">불러오지 못했어요. 서버 파일을 새로 올린 뒤 다시 열어 주세요.</p>`; }
-  }
-  async function loadAdmUsers() {
-    loadUsage();
-    try {
-      const [ra, ru] = await Promise.all([rApi("/admin/abuse"), rApi("/admin/users")]);
-      if (!ra.ok || !ru.ok) throw 0;
-      const ab = await ra.json(), us = await ru.json(), box = $("admUsers"), ul = $("admUl"), bn = $("admBn"); if (!box || !ul) return;
-      if (bn) { const B = us.banned || []; bn.innerHTML = `<h3>정지된 계정 <small>(${B.length}명)</small></h3>` + (B.length ? `<ul class="au-l">${B.map(b => `<li class="flag"><b>${esc(b.name || "이름 없음")}</b><span>정지한 날 ${when(b.since)}</span><button type="button" class="au-del" data-uid="${esc(b.uid)}" data-ban="0">정지 풀기</button></li>`).join("")}</ul>` : `<p class="st-h">정지된 계정이 없어요.</p>`); }
-      box.innerHTML = `<h3>의심 접속 기록</h3>` + (ab.rows.length ? `<ul class="au-l">${ab.rows.map(r => `<li><b>${esc(KIND[r.kind] || r.kind)}</b><span>접속 코드 <code>${esc(r.ip)}</code>${r.name ? " · " + esc(r.name) : ""} · ${r.n}번 · 마지막 ${when(r.last)}</span>${r.uid ? `<button type="button" class="au-del" data-uid="${esc(r.uid)}" data-ban="${r.banned ? 0 : 1}">${r.banned ? "정지 풀기" : "계정 정지"}</button>` : ""}</li>`).join("")}</ul>` : `<p class="st-h">아직 없어요. 👍</p>`) + `<p class="st-h">접속 주소는 되돌릴 수 없는 짧은 코드로만 남기고, ${ab.days}일 뒤 자동으로 지워요. 같은 코드는 같은 접속 주소예요.</p>`;
-      ul.innerHTML = `<h3>로그인한 사람 <small>(${us.total}명)</small></h3><div class="au-body">` + (us.users.length ? `<ul class="au-l">${us.users.filter(u => !admHide.has(u.uid)).map(u => `<li${u.flag ? ' class="flag"' : ""}><button type="button" class="au-x" data-uid="${esc(u.uid)}" aria-label="닫기" title="닫기">✕</button><b>${esc(u.name || "이름 없음")}${u.flag ? " ⚠️" : ""}${u.banned ? " · 정지됨" : ""}</b><span>즐겨찾기 ${u.fav} · 본 영상 ${u.rec} · 퀴즈 ${u.qok}/${u.qall} · 마지막 ${when(u.ts)}</span><button type="button" class="au-del" data-uid="${esc(u.uid)}" data-ban="${u.banned ? 0 : 1}">${u.banned ? "정지 풀기" : "계정 정지"}</button></li>`).join("")}</ul>` : `<p class="st-h">아직 없어요.</p>`) + `</div>`;
-    } catch (e) { const b = $("admUsers"); if (b) b.innerHTML = `<h3>의심 접속 기록</h3><p class="st-h">불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>`; const l = $("admUl"); if (l) l.innerHTML = ""; }
-  }
-  const admHide = new Set();   // ✕로 닫은 사람 (화면에서만 숨겨요. 기록은 그대로예요)
-  document.addEventListener("click", e => {
-    const x = e.target.closest(".au-x"); if (!x) return;
-    admHide.add(x.dataset.uid); const li = x.closest("li"); if (li) li.remove();
-  });
-  document.addEventListener("click", async e => {
-    const b = e.target.closest(".au-del"); if (!b) return;
-    const ban = b.dataset.ban === "1";
-    if (!confirm(ban ? "이 계정을 정지할까요?\n정지된 사람은 로그인할 수 없어요. 언제든 정지를 풀 수 있어요." : "이 계정의 정지를 풀까요?")) return;
-    b.disabled = true;
-    try { const r = await rApi("/admin/user/ban", { method: "POST", body: JSON.stringify({ uid: b.dataset.uid, ban }) }); if (r.ok) loadAdmUsers(); else { b.disabled = false; toast(r.status === 400 ? "내 계정은 정지할 수 없어요" : "처리하지 못했어요"); } } catch (x) { b.disabled = false; }
-  });
   const HEART = `<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>`;
   const OUT = `<svg class="out" viewBox="0 0 24 24"><path d="M9 6h9v9M18 6L7 17"/></svg>`;
   const CARD = `<svg class="ci" viewBox="0 0 24 24"><rect x="6.5" y="3.5" width="11" height="17" rx="2.2"/><path d="M12 9.2l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z"/></svg>`;
@@ -636,14 +403,7 @@
   /* ── 오늘의 한 줄 퀴즈: 하루에 하나, quiz.json에서 날짜로 골라요 (정답 기록은 이 기기에만 저장) ── */
   const qzDay = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);
   const qzStep = n => [7, 11, 13, 17, 19, 1].find(s => { let a = s, b = n; while (b) [a, b] = [b, a % b]; return a === 1; });
-  let lpHide = false; try { localStorage.removeItem("lp1"); } catch (e) {}
-  function loginPromoHtml() {
-    return ""; if (!RATE || !GID || lpHide) return "";   // 「나중에」를 누르면 이번 방문 동안만 숨기고, 새로고침하면 다시 보여요
-    setTimeout(drawPromoBtn, 0);
-    return `<section class="qz lp" id="qz" aria-label="로그인 혜택"><div class="lp-top"><span class="lp-badge">무료 회원</span><b>로그인 혜택</b><span class="lp-sub">구글 계정으로 1초 만에 시작해요</span></div><ul class="lp-rows"><li><i class="lp-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></i><div><b>즐겨찾기·열어본 영상 저장</b><span>기기를 바꿔도 그대로 이어서 봐요</span></div></li><li><i class="lp-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16M18 9.5l-1.2 1.4"/></svg></i><div><b>즐겨찾기 옆 탭</b><span>페이지를 안 옮기고 옆에서 바로 열어요</span></div></li><li><i class="lp-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7"/><path d="M12 17h.01"/></svg></i><div><b>오늘의 한 줄 퀴즈</b><span>매일 새 문제, 연속 정답 기록까지</span></div></li></ul><div class="lp-a"><div id="gBtnPromo"></div><button type="button" class="btn" id="lpLater">나중에</button></div><p class="qz-n">이름 대신 랜덤 별명만 보여요</p></section>`;
-  }
   function quizHtml() {
-    if (!rtok) return loginPromoHtml();   // 로그인한 사람에게만 퀴즈를 보여주고, 아니면 혜택 안내를 보여요
     if (!QZ || !QZ.length) return "";
     const d = qzDay(), n = QZ.length, q = QZ[(d * qzStep(n)) % n], st = store.get("qz1", null), got = st && st.d === d ? st.p : -1;
     if (got >= 0) {   // 풀고 나면 한 줄로 접어 둬요 (눌러서 해설 보기)
@@ -655,8 +415,7 @@
   }
   fetch("quiz.json").then(r => r.ok ? r.json() : Promise.reject()).then(d => { if (Array.isArray(d)) { QZ = d; const el = $("qz"); if (el) el.outerHTML = quizHtml(); else if (isHome()) render(); } }).catch(() => {});
   $("home").addEventListener("click", e => {
-    if (e.target.closest && e.target.closest("#lpLater")) { lpHide = true; const el = $("qz"); if (el) el.remove(); return; }
-    const b = e.target.closest && e.target.closest("[data-qz]"); if (!b || !QZ || !rtok) return;
+    const b = e.target.closest && e.target.closest("[data-qz]"); if (!b || !QZ) return;
     const n = QZ.length, q = QZ[(qzDay() * qzStep(n)) % n], pick = +b.dataset.qz;
     store.set("qz1", { d: qzDay(), p: pick });
     const el = $("qz"); if (el) el.outerHTML = quizHtml();
@@ -932,9 +691,7 @@
     { id: "sound", g: "꾸미기·설정", e: "🔊", t: "소리 조절", d: "효과음을 켜거나 꺼 보기", p: fl("sound") },
     { id: "side", g: "꾸미기·설정", e: "↔️", t: "옆 탭 배치", d: "즐겨찾기 옆 탭 위치 바꿔 보기", p: fl("side") },
     { id: "popup", g: "꾸미기·설정", e: "🪟", t: "열기 방식 선택", d: "카페 글 여는 방식 바꿔 보기", p: fl("popup") },
-    { id: "prof", g: "꾸미기·설정", e: "🦊", t: "내 프로필 확인", d: "로그인 후 프로필 카드 열어 보기", p: fl("prof") },
     /* 퀴즈·오락실 */
-    { id: "login", g: "퀴즈·오락실", e: "🔑", t: "정식 회원", d: "구글 로그인하기", p: () => [rtok ? 1 : 0, 1] },
     { id: "quiz1", g: "퀴즈·오락실", e: "🧠", t: "퀴즈 첫 도전", d: "오늘의 퀴즈 풀어 보기", p: () => [qst && qst.all || 0, 1] },
     { id: "quiz10", g: "퀴즈·오락실", e: "📖", t: "퀴즈 열 번째", d: "퀴즈 10문제 풀기", p: () => [qst && qst.all || 0, 10] },
     { id: "quiz30", g: "퀴즈·오락실", e: "🎓", t: "퀴즈 박사", d: "퀴즈 30문제 풀기", p: () => [qst && qst.all || 0, 30] },
@@ -1179,7 +936,6 @@
       }).catch(() => {});
   }
   loadReports();
-  loadRatings();
 
   /* ── 점 세 개 메뉴 ── */
   function openMenu(btn, v) {
@@ -1196,7 +952,7 @@
     m.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + window.scrollX + "px";
   }
   function closeMenu() { $("menu").hidden = true; menuFor = null; }
-  window.PLAYAPI = { isIn: () => !!rtok, name: () => (rtok && rtok.name) || "손님", rapi: (path, opt) => RATE ? rApi(path, opt) : Promise.reject(new Error("no server")), loginBtn: el => gBtn(el, { text: "signin_with", shape: "pill", locale: "ko" }), vids: () => all, esc, url: safeUrl, key, grad, closeMenu, addFav: v => { const k = key(v); if (!favs.has(k)) { favs.add(k); store.set("favs", [...favs]); } toast("즐겨찾기에 담았어요"); } };
+  window.PLAYAPI = { vids: () => all, esc, url: safeUrl, key, grad, closeMenu, addFav: v => { const k = key(v); if (!favs.has(k)) { favs.add(k); store.set("favs", [...favs]); } toast("즐겨찾기에 담았어요"); } };
   $("menu").addEventListener("click", e => {
     const b = e.target.closest("button"), v = menuFor; if (!b || !v) return;
     closeMenu();
@@ -1268,9 +1024,6 @@
   $("mFav").addEventListener("click", () => current && toggleFav(key(current)));
   $("mShare").addEventListener("click", () => current && share(current));
   $("mGo").addEventListener("click", e => current && follow(e, current, $("mGo").href));
-  $("admBtn").addEventListener("click", openDash);
-  $("admSrvGo").addEventListener("click", () => { $("admSrvT").textContent = "확인하는 중…"; srvCheck(); });
-  $("admBack").addEventListener("click", () => { $("admModal").hidden = true; });
   $("mClose").addEventListener("click", () => closeModal());
   let downT = null;   // 마지막으로 누른 곳 (창 바깥을 눌렀다 뗄 때만 닫기 위해)
   document.addEventListener("mousedown", e => { downT = e.target; }, true);
@@ -1282,8 +1035,8 @@
   $("totop").addEventListener("click", () => window.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }));
   document.addEventListener("click", e => { if (!$("menu").hidden && !e.target.closest(".menu")) closeMenu(); if (!$("setMenu").hidden && !e.target.closest(".menu")) closeSet(); });
   document.addEventListener("ovback", () => {   // 휴대폰 뒤로가기: 열려 있는 창 중 맨 위 하나만 닫기
-    if (!$("noticePop").hidden && window.closeNotice) window.closeNotice(); else if (!$("serEdit").hidden) closeSerEdit(); else if (!$("dcChat").hidden) closeDc(); else if (!$("admModal").hidden && $("modal").hidden) $("admModal").hidden = true;
-    else if (!$("setMenu").hidden) closeSet(); else if (!$("menu").hidden) closeMenu(); else if (!$("modal").hidden) closeModal(); else if (!$("xfer").hidden) closeXfer(); else if (!$("imp").hidden) closeImp(); else if (!$("admModal").hidden) $("admModal").hidden = true;
+    if (!$("noticePop").hidden && window.closeNotice) window.closeNotice(); else if (!$("serEdit").hidden) closeSerEdit(); else if (!$("dcChat").hidden) closeDc();
+    else if (!$("setMenu").hidden) closeSet(); else if (!$("menu").hidden) closeMenu(); else if (!$("modal").hidden) closeModal(); else if (!$("xfer").hidden) closeXfer(); else if (!$("imp").hidden) closeImp();
   });
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && !$("noticePop").hidden && window.closeNotice) { window.closeNotice(); return; }
@@ -1291,7 +1044,6 @@
     if (e.key === "Escape" && document.getElementById("intro")) { introEnd(true); return; }
     if (e.key === "Escape" && !$("dcChat").hidden) { closeDc(); return; }
     if (e.key === "Escape" && !$("tnPop").hidden) { tnClose(); return; }
-    if (e.key === "Escape" && !$("admModal").hidden && $("menu").hidden && $("modal").hidden) { $("admModal").hidden = true; return; }
     if (e.key === "Escape") {
       if (!$("setMenu").hidden) closeSet(); else if (!$("menu").hidden) closeMenu(); else if (!$("modal").hidden) closeModal(); else if (!$("xfer").hidden) closeXfer(); else if (!$("imp").hidden) closeImp();
       else if (document.activeElement === $("q")) { $("q").value = ""; $("q").blur(); reset(); }
@@ -1630,7 +1382,7 @@
       buildSeries();
       $("abN").textContent = nf(all.length); $("abC").textContent = new Set(all.map(v => v.category).filter(Boolean)).size; $("abS").textContent = SERIES.length;
       let sv = null; try { if (((performance.getEntriesByType("navigation")[0] || {}).type) === "reload") sv = JSON.parse(sessionStorage.getItem("view1")); } catch (e) {}
-      route(); achStart(); if (rtok) syncPull();
+      route(); achStart();
       if (sv && sv.h === location.hash && !location.hash.startsWith("#v=") && !location.hash.startsWith("#import=") && !location.hash.startsWith("#mv=")) {   // 새로고침하면 보던 분류·검색·위치를 그대로 이어서 보여줘요
         if (typeof sv.cat === "string" && sv.cat) cat = sv.cat;
         if (typeof sv.q === "string" && sv.q) $("q").value = sv.q.slice(0, 80);
