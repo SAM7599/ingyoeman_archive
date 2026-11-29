@@ -102,7 +102,6 @@
     const el = $("qz"), html = quizHtml();
     if (el) { if (html) el.outerHTML = html; else el.remove(); } else if (html) home.insertAdjacentHTML("afterbegin", html);
   }
-  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-play]")) { try { achFlag("play"); } catch (x) {} } });
   function quizReport(ok) {   // 퀴즈 기록은 이 기기에만 저장돼요
     const s = qst && typeof qst.all === "number" ? qst : { all: 0, ok: 0, streak: 0 };
     s.all++; if (ok) { s.ok++; s.streak = (s.streak || 0) + 1; } else s.streak = 0;
@@ -579,14 +578,13 @@
     { id: "motion", g: "꾸미기·설정", e: "🍃", t: "차분한 모드", d: "움직임 줄이기 켜 보기", p: fl("motion") },
     { id: "sound", g: "꾸미기·설정", e: "🔊", t: "소리 조절", d: "효과음을 켜거나 꺼 보기", p: fl("sound") },
     { id: "popup", g: "꾸미기·설정", e: "🪟", t: "열기 방식 선택", d: "카페 글 여는 방식 바꿔 보기", p: fl("popup") },
-    /* 퀴즈·오락실 */
-    { id: "quiz1", g: "퀴즈·오락실", e: "🧠", t: "퀴즈 첫 도전", d: "오늘의 퀴즈 풀어 보기", p: () => [qst && qst.all || 0, 1] },
-    { id: "quiz10", g: "퀴즈·오락실", e: "📖", t: "퀴즈 열 번째", d: "퀴즈 10문제 풀기", p: () => [qst && qst.all || 0, 10] },
-    { id: "quiz30", g: "퀴즈·오락실", e: "🎓", t: "퀴즈 박사", d: "퀴즈 30문제 풀기", p: () => [qst && qst.all || 0, 30] },
-    { id: "qok10", g: "퀴즈·오락실", e: "✅", t: "정답왕", d: "퀴즈 10문제 맞히기", p: () => [qst && qst.ok || 0, 10] },
-    { id: "qs3", g: "퀴즈·오락실", e: "🎯", t: "3연속 정답", d: "퀴즈를 3번 연속으로 맞히기", p: () => [qst && qst.streak || 0, 3] },
-    { id: "qs7", g: "퀴즈·오락실", e: "⚡", t: "7연속 정답", d: "퀴즈를 7번 연속으로 맞히기", p: () => [qst && qst.streak || 0, 7] },
-    { id: "play", g: "퀴즈·오락실", e: "🎮", t: "오락실 입장", d: "잉여맨 오락실 열어 보기", p: fl("play") },
+    /* 퀴즈 */
+    { id: "quiz1", g: "퀴즈", e: "🧠", t: "퀴즈 첫 도전", d: "오늘의 퀴즈 풀어 보기", p: () => [qst && qst.all || 0, 1] },
+    { id: "quiz10", g: "퀴즈", e: "📖", t: "퀴즈 열 번째", d: "퀴즈 10문제 풀기", p: () => [qst && qst.all || 0, 10] },
+    { id: "quiz30", g: "퀴즈", e: "🎓", t: "퀴즈 박사", d: "퀴즈 30문제 풀기", p: () => [qst && qst.all || 0, 30] },
+    { id: "qok10", g: "퀴즈", e: "✅", t: "정답왕", d: "퀴즈 10문제 맞히기", p: () => [qst && qst.ok || 0, 10] },
+    { id: "qs3", g: "퀴즈", e: "🎯", t: "3연속 정답", d: "퀴즈를 3번 연속으로 맞히기", p: () => [qst && qst.streak || 0, 3] },
+    { id: "qs7", g: "퀴즈", e: "⚡", t: "7연속 정답", d: "퀴즈를 7번 연속으로 맞히기", p: () => [qst && qst.streak || 0, 7] },
     /* 특별 */
     { id: "hol", g: "특별", e: "🎉", t: "기념일 손님", d: "기념일 로고가 걸린 날 방문하기", p: fl("hol") },
     { id: "newyear", g: "특별", e: "🎍", t: "새해 첫 방문", d: "새해나 설날에 방문하기", p: fl("newyear") },
